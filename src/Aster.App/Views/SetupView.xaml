@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Aster.App.Views.SetupView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel MaxWidth="640" Margin="32,48" Spacing="16" HorizontalAlignment="Center">
+            <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="Connect Aster to Outlook" />
+            <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}">
+                Aster reads your mail through Microsoft Graph. Microsoft needs an app registration for that.
+                It's free, and you only do this once.
+            </TextBlock>
+            <RichTextBlock TextWrapping="Wrap">
+                <Paragraph>1. Open
+                    <Hyperlink NavigateUri="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade">App registrations in Microsoft Entra</Hyperlink>
+                    and choose <Bold>New registration</Bold>.</Paragraph>
+                <Paragraph Margin="0,8,0,0">2. Name it <Bold>Aster</Bold>. Under supported account types, choose
+                    <Bold>Personal Microsoft accounts only</Bold>.</Paragraph>
+                <Paragraph Margin="0,8,0,0">3. Under Redirect URI, pick <Bold>Public client/native (mobile &amp; desktop)</Bold>
+                    and enter <Bold>http://localhost</Bold>. Then choose <Bold>Register</Bold>.</Paragraph>
+                <Paragraph Margin="0,8,0,0">4. Copy the <Bold>Application (client) ID</Bold> and paste it below.</Paragraph>
+            </RichTextBlock>
+            <TextBox x:Name="ClientIdBox" Header="Application (client) ID"
+                     PlaceholderText="00000000-0000-0000-0000-000000000000"
+                     TextChanged="ClientIdBox_TextChanged" />
+            <TextBlock x:Name="ErrorText" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Visibility="Collapsed"
+                       Text="That doesn't look like an ID. It has 32 letters and numbers in groups, like the example." />
+            <Button x:Name="SaveButton" Style="{StaticResource AccentButtonStyle}" Content="Continue" Click="Save_Click" IsEnabled="False" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

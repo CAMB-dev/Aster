@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog
+    x:Class="Aster.App.Views.ComposeDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Style="{StaticResource DefaultContentDialogStyle}"
+    PrimaryButtonText="Send"
+    CloseButtonText="Discard"
+    DefaultButton="Primary"
+    PrimaryButtonClick="Send_Click">
+    <ContentDialog.Resources>
+        <x:Double x:Key="ContentDialogMaxWidth">820</x:Double>
+        <x:Double x:Key="ContentDialogMaxHeight">900</x:Double>
+    </ContentDialog.Resources>
+    <StackPanel Width="680" Spacing="10">
+        <ComboBox x:Name="FromBox" Header="From" HorizontalAlignment="Stretch" DisplayMemberPath="Address" />
+        <TextBlock x:Name="ReplyToText" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
+        <TextBox x:Name="ToBox" Header="To" PlaceholderText="name@example.com; another@example.com" />
+        <TextBox x:Name="CcBox" Header="Cc" />
+        <TextBox x:Name="BccBox" Header="Bcc" />
+        <TextBox x:Name="SubjectBox" Header="Subject" />
+        <TextBox x:Name="BodyBox" AcceptsReturn="True" TextWrapping="Wrap" Height="260"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto" PlaceholderText="Write your message" />
+        <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Visibility="Collapsed" />
+    </StackPanel>
+</ContentDialog>

@@ -1,0 +1,15 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="ARM64" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/Aster.App/Aster.App.csproj" />
+    <Project Path="src/Aster.Core/Aster.Core.csproj" />
+    <Project Path="src/Aster.Outlook/Aster.Outlook.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Aster.Core.Tests/Aster.Core.Tests.csproj" />
+    <Project Path="tests/Aster.Outlook.Tests/Aster.Outlook.Tests.csproj" />
+  </Folder>
+</Solution>
