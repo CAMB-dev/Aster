@@ -37,16 +37,16 @@ internal sealed class FakeGraph : HttpMessageHandler
 
         foreach (var (match, responses) in _routes)
             if (match(request) && responses.Count > 0)
-                return responses.Count == 1 ? Clone(responses.Peek()) : responses.Dequeue();
+                return responses.Count == 1 ? await CloneAsync(responses.Peek(), ct) : responses.Dequeue();
         return Json("""{"error":{"code":"NotFound","message":"No fake route"}}""", HttpStatusCode.NotFound);
     }
 
     // The last queued response repeats; clone so content can be read more than once.
-    private static HttpResponseMessage Clone(HttpResponseMessage r)
+    private static async Task<HttpResponseMessage> CloneAsync(HttpResponseMessage r, CancellationToken ct)
     {
         var copy = new HttpResponseMessage(r.StatusCode);
         if (r.Content is StringContent sc)
-            copy.Content = new StringContent(sc.ReadAsStringAsync().Result, Encoding.UTF8, "application/json");
+            copy.Content = new StringContent(await sc.ReadAsStringAsync(ct), Encoding.UTF8, "application/json");
         foreach (var h in r.Headers) copy.Headers.TryAddWithoutValidation(h.Key, h.Value);
         return copy;
     }

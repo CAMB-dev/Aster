@@ -104,8 +104,19 @@ public sealed partial class MailViewModel(IMailProvider provider) : ObservableOb
         SignInStatus = $"Sign in as {state.Account.Address} in your browser.";
         try
         {
-            state.Account = await provider.ReauthenticateAsync(state.Account, ct);
-            await AfterSignInAsync(state);
+            var account = await provider.ReauthenticateAsync(state.Account, ct);
+            if (account.Id == state.Account.Id)
+            {
+                state.Account = account;
+                await AfterSignInAsync(state);
+            }
+            else
+            {
+                // They picked a different account in the browser: add it rather than relabel this one,
+                // whose mailbox still belongs to the original account.
+                var other = Accounts.FirstOrDefault(a => a.Account.Id == account.Id) ?? AddAccountState(account);
+                await AfterSignInAsync(other);
+            }
         }
         catch (Exception ex)
         {

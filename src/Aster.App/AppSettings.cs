@@ -27,9 +27,9 @@ public sealed class AppSettings
                 ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(AppPaths.SettingsFile)) ?? new()
                 : new();
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
-            return new(); // a broken file just sends the user back to setup
+            return new(); // an unreadable file just sends the user back to setup
         }
     }
 

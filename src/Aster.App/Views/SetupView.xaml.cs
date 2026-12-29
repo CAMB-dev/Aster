@@ -18,7 +18,16 @@ public sealed partial class SetupView : UserControl
         var text = ClientIdBox.Text.Trim();
         var valid = Guid.TryParse(text, out _);
         SaveButton.IsEnabled = valid;
-        ErrorText.Visibility = text.Length > 0 && !valid ? Visibility.Visible : Visibility.Collapsed;
+        if (text.Length > 0 && !valid)
+            ShowError("That doesn't look like an ID. It has 32 letters and numbers in groups, like the example.");
+        else
+            ErrorText.Visibility = Visibility.Collapsed;
+    }
+
+    public void ShowError(string message)
+    {
+        ErrorText.Text = message;
+        ErrorText.Visibility = Visibility.Visible;
     }
 
     private void Save_Click(object sender, RoutedEventArgs e) =>

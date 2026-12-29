@@ -147,14 +147,35 @@ internal sealed class OutlookMailbox(MailAccount account, GraphClient graph) : I
         if (string.Equals(draft.Body?.ContentType, "text", StringComparison.OrdinalIgnoreCase) && quoted is not null)
             quoted = HtmlText.FromPlainText(quoted);
 
-        await graph.SendAsync(HttpMethod.Patch, MessagePath(draft.Id), new
+        try
         {
-            body = new { contentType = "HTML", content = HtmlText.PrependToBody(quoted, newText) },
-            toRecipients = Merge(draft.ToRecipients, mail.To),
-            ccRecipients = Merge(draft.CcRecipients, mail.Cc),
-            bccRecipients = Merge(draft.BccRecipients, mail.Bcc),
-        }, ct);
-        await graph.SendAsync(HttpMethod.Post, MessagePath(draft.Id) + "/send", null, ct);
+            await graph.SendAsync(HttpMethod.Patch, MessagePath(draft.Id), new
+            {
+                body = new { contentType = "HTML", content = HtmlText.PrependToBody(quoted, newText) },
+                toRecipients = Merge(draft.ToRecipients, mail.To),
+                ccRecipients = Merge(draft.CcRecipients, mail.Cc),
+                bccRecipients = Merge(draft.BccRecipients, mail.Bcc),
+            }, ct);
+            await graph.SendAsync(HttpMethod.Post, MessagePath(draft.Id) + "/send", null, ct);
+        }
+        catch
+        {
+            // Don't leave a half-finished draft behind; each retry would otherwise add another.
+            await TryDeleteDraftAsync(draft.Id);
+            throw;
+        }
+    }
+
+    private async Task TryDeleteDraftAsync(string draftId)
+    {
+        try
+        {
+            await graph.SendAsync(HttpMethod.Delete, MessagePath(draftId), null, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is MailServiceException or HttpRequestException)
+        {
+            // Best effort: the original error is the one worth reporting.
+        }
     }
 
     private static string MessagePath(string messageId) => $"me/messages/{Uri.EscapeDataString(messageId)}";

@@ -1,9 +1,6 @@
 using Aster.Core;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Microsoft.UI.Text;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Media;
-using Windows.UI.Text;
+using Windows.UI;
 
 namespace Aster.App.ViewModels;
 
@@ -26,16 +23,13 @@ public sealed partial class MessageItemViewModel : ObservableObject
     public string Key => $"{Account.Account.Id}|{Id}";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SenderWeight), nameof(UnreadVisibility))]
     public partial bool IsRead { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(FlagVisibility))]
     public partial bool IsFlagged { get; set; }
 
     public bool ShowAccount { get; }
-    public Visibility AccountVisibility => ShowAccount ? Visibility.Visible : Visibility.Collapsed;
-    public Brush AccountBrush => Account.Brush;
+    public Color AccountColor => Account.Color;
     public string AccountAddress => Account.Account.Address;
 
     public string FromText => Summary.From switch
@@ -48,10 +42,7 @@ public sealed partial class MessageItemViewModel : ObservableObject
     public string Subject => Summary.Subject;
     public string Preview => Summary.Preview.ReplaceLineEndings(" ");
     public string ReceivedText => FormatDate(Summary.Received);
-    public FontWeight SenderWeight => IsRead ? FontWeights.Normal : FontWeights.SemiBold;
-    public Visibility UnreadVisibility => IsRead ? Visibility.Collapsed : Visibility.Visible;
-    public Visibility FlagVisibility => IsFlagged ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility AttachmentVisibility => Summary.HasAttachments ? Visibility.Visible : Visibility.Collapsed;
+    public bool HasAttachments => Summary.HasAttachments;
 
     public static string FormatDate(DateTimeOffset value)
     {

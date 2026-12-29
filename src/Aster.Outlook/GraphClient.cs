@@ -51,7 +51,7 @@ internal sealed class GraphClient(HttpClient http, Func<CancellationToken, Task<
             var response = await http.SendAsync(request, ct);
             if (response.IsSuccessStatusCode) return response;
 
-            if (attempt < MaxRetries && IsTransient(response.StatusCode))
+            if (attempt < MaxRetries && ShouldRetry(method, response.StatusCode))
             {
                 var delay = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(2 << attempt);
                 response.Dispose();
@@ -76,8 +76,18 @@ internal sealed class GraphClient(HttpClient http, Func<CancellationToken, Task<
         return new Uri(new Uri(BaseUrl), pathOrUrl.TrimStart('/'));
     }
 
-    private static bool IsTransient(HttpStatusCode status) =>
-        status is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout;
+    /// <summary>
+    /// 429 means Graph throttled the request without doing it, so any request can be retried.
+    /// 503/504 may arrive after Graph already did the work: retrying a POST could send a mail twice,
+    /// so those are only retried for requests that are safe to repeat.
+    /// </summary>
+    internal static bool ShouldRetry(HttpMethod method, HttpStatusCode status) => status switch
+    {
+        HttpStatusCode.TooManyRequests => true,
+        HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout =>
+            method == HttpMethod.Get || method == HttpMethod.Patch,
+        _ => false,
+    };
 
     private static async Task<T> ReadAsync<T>(HttpResponseMessage response, CancellationToken ct) =>
         await response.Content.ReadFromJsonAsync<T>(Json, ct)
@@ -91,6 +101,7 @@ internal sealed class GraphClient(HttpClient http, Func<CancellationToken, Task<
             var error = await response.Content.ReadFromJsonAsync<GraphError>(Json, ct);
             detail = error?.Error?.Message;
         }
+        // The error body isn't always Graph's JSON shape (proxies, gateways); fall back to the status line.
         catch (JsonException) { }
         catch (NotSupportedException) { }
 

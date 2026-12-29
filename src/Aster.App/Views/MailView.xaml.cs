@@ -15,7 +15,7 @@ public sealed partial class MailView : UserControl
 
     private bool _webViewReady;
     private bool _allowRemoteContent;
-    private bool _expectingOwnNavigation;
+    private Uri? _renderFile;
     private string? _renderedKey;
     private MessageItemViewModel? _watchedItem;
 
@@ -54,21 +54,20 @@ public sealed partial class MailView : UserControl
         core.Settings.IsPasswordAutosaveEnabled = false;
         core.Settings.IsGeneralAutofillEnabled = false;
 
-        // Never navigate away inside the reader: links open in the user's browser.
+        // The reader only ever shows the message. Clicked links open in the user's browser; anything
+        // a message tries to open by itself is blocked.
         core.NavigationStarting += (_, e) =>
         {
-            if (_expectingOwnNavigation)
-            {
-                _expectingOwnNavigation = false;
-                return;
-            }
+            var action = ReaderNavigationPolicy.Decide(e.Uri, e.IsUserInitiated, _renderFile);
+            if (action == ReaderNavigation.Allow) return;
             e.Cancel = true;
-            OpenLink(e.Uri);
+            if (action == ReaderNavigation.OpenExternally) OpenLink(e.Uri);
         };
         core.NewWindowRequested += (_, e) =>
         {
             e.Handled = true;
-            OpenLink(e.Uri);
+            if (ReaderNavigationPolicy.Decide(e.Uri, e.IsUserInitiated) == ReaderNavigation.OpenExternally)
+                OpenLink(e.Uri);
         };
 
         _webViewReady = true;
@@ -123,7 +122,7 @@ public sealed partial class MailView : UserControl
         DateText.Text = detail.Summary.Received.ToLocalTime().ToString("f");
         RecipientsText.Text = "To: " + string.Join(", ", detail.To) +
             (detail.Cc.Count > 0 ? "    Cc: " + string.Join(", ", detail.Cc) : "");
-        AccountDot.Fill = item.AccountBrush;
+        AccountDot.Fill = Converters.ToBrush(item.AccountColor);
         AccountText.Text = item.AccountAddress;
 
         if (_renderedKey != item.Key)
@@ -141,7 +140,6 @@ public sealed partial class MailView : UserControl
 
         var html = MailHtml.ToDocument(body, _allowRemoteContent);
         Body.Visibility = Visibility.Visible;
-        _expectingOwnNavigation = true;
         if (html.Length <= MaxInlineHtmlLength)
         {
             Body.NavigateToString(html);
@@ -151,7 +149,8 @@ public sealed partial class MailView : UserControl
             var file = Path.Combine(AppPaths.Root, "render", "message.html");
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
             File.WriteAllText(file, html);
-            Body.Source = new Uri(file);
+            _renderFile = new Uri(file);
+            Body.Source = _renderFile;
         }
     }
 
@@ -218,7 +217,24 @@ public sealed partial class MailView : UserControl
             dialog = new ComposeDialog(XamlRoot, mode, ViewModel.Accounts, item.Account, ViewModel.CurrentDetail,
                 (_, mail) => ViewModel.RespondAsync(item, kind, mail));
         }
-        await dialog.ShowAsync();
+        await ShowDialogAsync(dialog);
+    }
+
+    private bool _dialogOpen;
+
+    /// <summary>WinUI allows one ContentDialog at a time and throws on a second; ignore extra requests.</summary>
+    private async Task<ContentDialogResult> ShowDialogAsync(ContentDialog dialog)
+    {
+        if (_dialogOpen) return ContentDialogResult.None;
+        _dialogOpen = true;
+        try
+        {
+            return await dialog.ShowAsync();
+        }
+        finally
+        {
+            _dialogOpen = false;
+        }
     }
 
     private async void ToggleRead_Click(object sender, RoutedEventArgs e)
@@ -320,7 +336,7 @@ public sealed partial class MailView : UserControl
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Close,
         };
-        if (await confirm.ShowAsync() == ContentDialogResult.Primary) await ViewModel.SignOutAsync(account);
+        if (await ShowDialogAsync(confirm) == ContentDialogResult.Primary) await ViewModel.SignOutAsync(account);
     }
 
     // ---- Keyboard -------------------------------------------------------------------------

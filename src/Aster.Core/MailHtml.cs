@@ -23,14 +23,21 @@ public static partial class MailHtml
         if (!body.IsHtml)
             return head + "<pre style=\"white-space:pre-wrap;font:inherit;margin:0\">" + WebUtility.HtmlEncode(body.Content) + "</pre>";
 
-        var headTag = HeadTag().Match(body.Content);
-        return headTag.Success
-            ? body.Content.Insert(headTag.Index + headTag.Length, head)
-            : head + body.Content;
+        // The policy goes first, before anything the sender wrote, so no markup (such as a <head> inside
+        // a comment) can move it somewhere it doesn't apply. Only a leading doctype stays in front.
+        var html = MetaRefresh().Replace(body.Content, "");
+        var doctype = LeadingDoctype().Match(html);
+        return doctype.Success
+            ? html.Insert(doctype.Length, head)
+            : head + html;
     }
 
-    [GeneratedRegex(@"<head\b[^>]*>", RegexOptions.IgnoreCase)]
-    private static partial Regex HeadTag();
+    [GeneratedRegex(@"^\s*<!DOCTYPE[^>]*>", RegexOptions.IgnoreCase)]
+    private static partial Regex LeadingDoctype();
+
+    /// <summary>Meta refresh would let a message navigate the reader without a click.</summary>
+    [GeneratedRegex(@"<meta\b[^>]*http-equiv\s*=\s*[""']?\s*refresh[^>]*>", RegexOptions.IgnoreCase)]
+    private static partial Regex MetaRefresh();
 
     [GeneratedRegex(@"\b(?:src|srcset|background)\s*=\s*[""']?\s*(?:https?:)?//|url\(\s*[""']?\s*(?:https?:)?//", RegexOptions.IgnoreCase)]
     private static partial Regex RemoteReference();

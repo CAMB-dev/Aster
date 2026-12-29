@@ -39,11 +39,33 @@ public class MailHtmlTests
     }
 
     [Fact]
-    public void Policy_goes_inside_an_existing_head_so_the_doctype_stays_first()
+    public void Policy_comes_right_after_a_leading_doctype()
     {
         var doc = MailHtml.ToDocument(new MailBody("<!DOCTYPE html><html><head lang=\"en\"><title>t</title></head></html>", true), false);
 
-        Assert.StartsWith("<!DOCTYPE html><html><head lang=\"en\"><meta http-equiv=\"Content-Security-Policy\"", doc);
+        Assert.StartsWith("<!DOCTYPE html><meta http-equiv=\"Content-Security-Policy\"", doc);
+    }
+
+    [Fact]
+    public void A_head_tag_hidden_in_a_comment_cannot_move_the_policy()
+    {
+        // If the policy were inserted after the first "<head>", it would land inside this comment and do nothing.
+        var doc = MailHtml.ToDocument(new MailBody("<!-- <head> --><img src=\"https://t.example.com/p.gif\">", true), false);
+
+        Assert.StartsWith("<meta http-equiv=\"Content-Security-Policy\"", doc);
+        Assert.EndsWith("<!-- <head> --><img src=\"https://t.example.com/p.gif\">", doc);
+    }
+
+    [Theory]
+    [InlineData("<meta http-equiv=\"refresh\" content=\"0;url=https://evil.example.com\">")]
+    [InlineData("<META HTTP-EQUIV=Refresh CONTENT=\"0; URL=https://evil.example.com\">")]
+    [InlineData("<meta content=\"0;url=https://evil.example.com\" http-equiv='refresh'>")]
+    public void Meta_refresh_is_removed_so_a_message_cannot_navigate_by_itself(string tag)
+    {
+        var doc = MailHtml.ToDocument(new MailBody($"<html><head>{tag}</head><body>hi</body></html>", true), false);
+
+        Assert.DoesNotContain("evil.example.com", doc);
+        Assert.EndsWith("<html><head></head><body>hi</body></html>", doc);
     }
 
     [Fact]

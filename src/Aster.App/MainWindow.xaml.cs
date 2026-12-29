@@ -30,10 +30,33 @@ public sealed partial class MainWindow : Window
         setup.Saved += async (_, clientId) =>
         {
             _settings.OutlookClientId = clientId;
-            _settings.Save();
+            try
+            {
+                _settings.Save();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                setup.ShowError($"Couldn't save the setting to {AppPaths.SettingsFile}: {ex.Message}");
+                return;
+            }
             await ShowMailAsync();
         };
         Host.Content = setup;
+    }
+
+    /// <summary>Shows an unexpected error wherever the user is looking.</summary>
+    public void ReportError(Exception ex)
+    {
+        var message = $"Something went wrong: {ex.Message} (details in {ErrorLog.FilePath})";
+        switch (Host.Content)
+        {
+            case MailView mail:
+                mail.ViewModel.ErrorMessage = message;
+                break;
+            case SetupView setup:
+                setup.ShowError(message);
+                break;
+        }
     }
 
     private async Task ShowMailAsync()

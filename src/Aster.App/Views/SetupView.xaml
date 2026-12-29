@@ -23,8 +23,7 @@
             <TextBox x:Name="ClientIdBox" Header="Application (client) ID"
                      PlaceholderText="00000000-0000-0000-0000-000000000000"
                      TextChanged="ClientIdBox_TextChanged" />
-            <TextBlock x:Name="ErrorText" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Visibility="Collapsed"
-                       Text="That doesn't look like an ID. It has 32 letters and numbers in groups, like the example." />
+            <TextBlock x:Name="ErrorText" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Visibility="Collapsed" TextWrapping="Wrap" />
             <Button x:Name="SaveButton" Style="{StaticResource AccentButtonStyle}" Content="Continue" Click="Save_Click" IsEnabled="False" />
         </StackPanel>
     </ScrollViewer>

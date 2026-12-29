@@ -197,6 +197,90 @@ public class OutlookMailboxTests
     }
 
     [Fact]
+    public async Task Sending_is_not_retried_after_a_gateway_timeout_so_mail_is_never_sent_twice()
+    {
+        var (mailbox, graph, delays) = Create();
+        graph.On(HttpMethod.Post, "me/sendMail", Status(HttpStatusCode.GatewayTimeout), Status(HttpStatusCode.Accepted));
+
+        var ex = await Assert.ThrowsAsync<MailServiceException>(() =>
+            mailbox.SendAsync(new OutgoingMail([new("", "ann@example.com")], [], [], "s", "b"), Ct));
+
+        Assert.Equal(504, ex.StatusCode);
+        Assert.Single(graph.Calls);
+        Assert.Empty(delays);
+    }
+
+    [Fact]
+    public async Task Throttled_sends_are_retried_because_graph_did_not_process_them()
+    {
+        var (mailbox, graph, _) = Create();
+        graph.On(HttpMethod.Post, "me/sendMail", Status(HttpStatusCode.TooManyRequests), Status(HttpStatusCode.Accepted));
+
+        await mailbox.SendAsync(new OutgoingMail([new("", "ann@example.com")], [], [], "s", "b"), Ct);
+
+        Assert.Equal(2, graph.Calls.Count);
+    }
+
+    [Fact]
+    public async Task Reads_are_retried_after_a_gateway_timeout()
+    {
+        var (mailbox, graph, _) = Create();
+        graph.On(HttpMethod.Get, "mailFolders/inbox/messages", Status(HttpStatusCode.GatewayTimeout), Json(TwoMessages));
+
+        var page = await mailbox.GetMessagesAsync("inbox", 25, null, Ct);
+
+        Assert.Equal(2, page.Items.Count);
+        Assert.Equal(2, graph.Calls.Count);
+    }
+
+    [Theory]
+    [InlineData("GET", HttpStatusCode.ServiceUnavailable, true)]
+    [InlineData("PATCH", HttpStatusCode.GatewayTimeout, true)]
+    [InlineData("POST", HttpStatusCode.TooManyRequests, true)]
+    [InlineData("POST", HttpStatusCode.ServiceUnavailable, false)]
+    [InlineData("POST", HttpStatusCode.GatewayTimeout, false)]
+    [InlineData("DELETE", HttpStatusCode.GatewayTimeout, false)]
+    [InlineData("GET", HttpStatusCode.InternalServerError, false)]
+    public void Only_requests_that_are_safe_to_repeat_are_retried(string method, HttpStatusCode status, bool expected) =>
+        Assert.Equal(expected, GraphClient.ShouldRetry(new HttpMethod(method), status));
+
+    [Fact]
+    public async Task A_reply_that_fails_to_send_deletes_its_draft()
+    {
+        var (mailbox, graph, _) = Create();
+        graph.On(HttpMethod.Post, "me/messages/m1/createReply", Json("""
+                { "id": "draft-1", "isRead": true, "hasAttachments": false, "body": { "contentType": "html", "content": "<p>old</p>" } }
+                """))
+             .On(HttpMethod.Patch, "me/messages/draft-1", Json("{}"))
+             .On(HttpMethod.Post, "me/messages/draft-1/send",
+                 Json("""{"error":{"code":"ErrorSendAsDenied","message":"Not allowed."}}""", HttpStatusCode.Forbidden))
+             .On(HttpMethod.Delete, "me/messages/draft-1", Status(HttpStatusCode.NoContent));
+
+        var ex = await Assert.ThrowsAsync<MailServiceException>(() =>
+            mailbox.RespondAsync("m1", ResponseKind.Reply, new OutgoingMail([], [], [], "", "hi"), Ct));
+
+        Assert.Equal("Not allowed.", ex.Message);
+        var last = graph.Calls[^1];
+        Assert.Equal(HttpMethod.Delete, last.Method);
+        Assert.EndsWith("me/messages/draft-1", last.Url);
+    }
+
+    [Fact]
+    public async Task A_failed_draft_cleanup_does_not_hide_the_original_error()
+    {
+        var (mailbox, graph, _) = Create();
+        graph.On(HttpMethod.Post, "me/messages/m1/createForward", Json("""{ "id": "draft-1", "isRead": true, "hasAttachments": false }"""))
+             .On(HttpMethod.Patch, "me/messages/draft-1",
+                 Json("""{"error":{"code":"ErrorInvalidRecipients","message":"Bad recipient."}}""", HttpStatusCode.BadRequest));
+        // No route for DELETE: the fake answers 404, which cleanup must swallow.
+
+        var ex = await Assert.ThrowsAsync<MailServiceException>(() =>
+            mailbox.RespondAsync("m1", ResponseKind.Forward, new OutgoingMail([new("", "x@example.com")], [], [], "", "fyi"), Ct));
+
+        Assert.Equal("Bad recipient.", ex.Message);
+    }
+
+    [Fact]
     public async Task Graph_errors_become_mail_service_exceptions_with_the_message()
     {
         var (mailbox, graph, delays) = Create();

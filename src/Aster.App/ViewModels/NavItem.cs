@@ -1,8 +1,7 @@
 using System.Collections.ObjectModel;
 using Aster.Core;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Media;
+using Windows.UI;
 
 namespace Aster.App.ViewModels;
 
@@ -18,8 +17,8 @@ public sealed partial class NavItem(NavKind kind, string label, string glyph) : 
     public MailFolder? Folder { get; init; }
     public int Unread { get; init; }
     public string Badge => Unread > 0 ? Unread.ToString() : "";
-    public Brush? AccentBrush => Kind == NavKind.Account ? Account?.Brush : null;
-    public Visibility AccentVisibility => Kind == NavKind.Account ? Visibility.Visible : Visibility.Collapsed;
+    public bool IsAccount => Kind == NavKind.Account;
+    public Color AccentColor => Account?.Color ?? default;
     public ObservableCollection<NavItem> Children { get; } = [];
 
     /// <summary>Survives tree rebuilds so expanded folders stay expanded.</summary>

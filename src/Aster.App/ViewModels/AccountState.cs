@@ -1,5 +1,4 @@
 using Aster.Core;
-using Microsoft.UI.Xaml.Media;
 using Windows.UI;
 
 namespace Aster.App.ViewModels;
@@ -9,7 +8,8 @@ public sealed class AccountState(MailAccount account, IMailbox mailbox, Color co
 {
     public MailAccount Account { get; set; } = account;
     public IMailbox Mailbox { get; } = mailbox;
-    public SolidColorBrush Brush { get; } = new(color);
+    /// <summary>Identifies the account in lists; the view turns it into a brush.</summary>
+    public Color Color { get; } = color;
     public IReadOnlyList<MailFolder> Folders { get; set; } = [];
 
     public MailFolder Inbox =>

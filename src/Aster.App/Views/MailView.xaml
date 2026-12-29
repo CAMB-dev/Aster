@@ -44,7 +44,7 @@
                                 </Grid.ColumnDefinitions>
                                 <Grid>
                                     <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" />
-                                    <Ellipse Width="8" Height="8" Fill="{x:Bind AccentBrush}" Visibility="{x:Bind AccentVisibility}"
+                                    <Ellipse Width="8" Height="8" Fill="{x:Bind vm:Converters.ToBrush(AccentColor)}" Visibility="{x:Bind IsAccount}"
                                              HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-3,-3" />
                                 </Grid>
                                 <TextBlock Grid.Column="1" Text="{x:Bind Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
@@ -141,7 +141,7 @@
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
                                 <Rectangle Grid.RowSpan="4" RadiusX="2" RadiusY="2" Fill="{ThemeResource AccentFillColorDefaultBrush}"
-                                           Visibility="{x:Bind UnreadVisibility, Mode=OneWay}" />
+                                           Visibility="{x:Bind vm:Converters.CollapsedIf(IsRead), Mode=OneWay}" />
                                 <Grid Grid.Column="1" ColumnSpacing="8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -149,20 +149,20 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{x:Bind FromText}" FontWeight="{x:Bind SenderWeight, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
-                                    <FontIcon Grid.Column="1" Glyph="&#xE723;" FontSize="12" Visibility="{x:Bind AttachmentVisibility}" />
+                                    <TextBlock Text="{x:Bind FromText}" FontWeight="{x:Bind vm:Converters.ReadWeight(IsRead), Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                                    <FontIcon Grid.Column="1" Glyph="&#xE723;" FontSize="12" Visibility="{x:Bind HasAttachments}" />
                                     <FontIcon Grid.Column="2" Glyph="&#xE7C1;" FontSize="12" Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                                              Visibility="{x:Bind FlagVisibility, Mode=OneWay}" />
+                                              Visibility="{x:Bind IsFlagged, Mode=OneWay}" />
                                     <TextBlock Grid.Column="3" Text="{x:Bind ReceivedText}" Style="{StaticResource CaptionTextBlockStyle}"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
                                 </Grid>
                                 <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind Subject}" TextTrimming="CharacterEllipsis"
-                                           FontWeight="{x:Bind SenderWeight, Mode=OneWay}" />
+                                           FontWeight="{x:Bind vm:Converters.ReadWeight(IsRead), Mode=OneWay}" />
                                 <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Bind Preview}" TextTrimming="CharacterEllipsis" MaxLines="1"
                                            Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="0,2,0,0"
-                                            Visibility="{x:Bind AccountVisibility}">
-                                    <Ellipse Width="8" Height="8" Fill="{x:Bind AccountBrush}" VerticalAlignment="Center" />
+                                            Visibility="{x:Bind ShowAccount}">
+                                    <Ellipse Width="8" Height="8" Fill="{x:Bind vm:Converters.ToBrush(AccountColor)}" VerticalAlignment="Center" />
                                     <TextBlock Text="{x:Bind AccountAddress}" Style="{StaticResource CaptionTextBlockStyle}"
                                                Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                                 </StackPanel>
